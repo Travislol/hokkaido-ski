@@ -1,0 +1,23 @@
+{
+  "name": "hokkaido-ski",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "geo": "node tools/build-geo.mjs",
+    "assets": "node tools/pack-assets.mjs",
+    "build": "node tools/build.mjs",
+    "watch": "node tools/build.mjs --watch"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "draco3dgltf": "^1.5.9",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0",
+    "geotiff": "^2.1.3"
+  }
+}

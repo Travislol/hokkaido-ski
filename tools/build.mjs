@@ -1,0 +1,4 @@
+import esbuild from 'esbuild'; import fs from 'node:fs'; import { createHash } from 'node:crypto';
+const sha = f => createHash('sha1').update(fs.readFileSync(f)).digest('hex').slice(0, 8), packs = Object.fromEntries(['common', 'w-niseko', 'w-rusutsu', 'w-teine'].map(n => [n, [fs.statSync(`assets/${n}.js`).size, sha(`assets/${n}.js`)]])); // 素材包大小(算进度)与内容指纹(缓存键)
+const o = { define: { __PACKS__: JSON.stringify(packs) }, entryPoints: ['src/main.js'], bundle: true, format: 'iife', outfile: 'game.js', minify: !process.argv.includes('--dev'), target: 'es2022', logLevel: 'info', charset: 'utf8' };
+if (process.argv.includes('--watch')) (await esbuild.context(o)).watch(); else { await esbuild.build(o); const v = sha('game.js'), h = fs.readFileSync('index.html', 'utf8'); fs.writeFileSync('index.html', h.replace(/src="game\.js(\?v=\w+)?"/, `src="game.js?v=${v}"`)); }

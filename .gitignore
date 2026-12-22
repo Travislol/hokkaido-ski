@@ -1,0 +1,3 @@
+node_modules/
+# 标高瓦片、航拍与贴图原件(约 234 MB), 只在重新生成地形或素材时需要; 游玩与 npm run build 不依赖
+assets-src/

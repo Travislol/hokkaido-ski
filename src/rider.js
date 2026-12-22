@@ -1,0 +1,73 @@
+// 滑行物理: 三维质点 + 板的朝向。接触时把速度投影到雪面, 侧向力只改变方向(卡宾), 侧滑角产生阻力(搓雪)
+import { clamp, lerp, damp, sstep } from './env.js'; import { S0 } from './skier.js';
+const G = 9.81, wrap = a => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
+export const GEAR = {
+  ski: { name: '双板', R: 16.5, grip: 1.16, edgeK: 5.2, piv: 2.05, pivB: 3.0, cdS: .0048, cdT: .0019, mu: .036, spin: 4.6, flip: 4.6, sink: 1, skid: .76, push: 2.1, pushV: 5.8, hw: .105, jump: 1 },
+  board: { name: '单板', R: 9.0, grip: 1.02, edgeK: 3.7, piv: 2.35, pivB: 3.3, cdS: .0050, cdT: .0029, mu: .040, spin: 5.6, flip: 4.9, sink: .70, skid: .72, push: 1.5, pushV: 4.4, hw: .15, jump: 1.12 } };
+export class Rider {
+  constructor(W) { this.W = W; this.n = { x: 0, y: 1, z: 0 }; this.s = S0(); this.inf = {}; this.x = this.z = this.y = 0; this.fwd = [0, 0, 1]; this.left = [1, 0, 0]; this.up = [0, 1, 0]; this.ev = []; this.reset(0, 0, 0, 0); }
+  reset(x, z, h, board = this.board) { Object.assign(this, { x, z, h, board, y: this.W.h(x, z), vx: 0, vy: 0, vz: 0, air: false, airT: 0, w: 0, st: 0, lean: 0, charge: 0, load: G, crash: 0, fl: 0, spinA: 0, flipA: 0, cs: .35, cv: 0, beta: 0, sp: 0, sink: 0, tuck: 0, brk: 0, side: 1, ph: 0, push: 0, sw: 1, grab: 0, tumble: 0, skidK: 0, score: this.score ?? 0, last: '', shake: 0, dist: this.dist ?? 0, aLat: 0, still: 0, pow: 0, depth: 0, getup: 0, pitch: 0, slope: 0 }); this.K = board ? GEAR.board : GEAR.ski; Object.assign(this.s, S0()); this.ev.length = 0; }
+  setBoard(b) { this.board = b; this.K = b ? GEAR.board : GEAR.ski; }
+  fall(v, why) { if (this.crash > 0) return; this.crash = .001; this.tumble = 0; this.air = false; this.tumV = clamp(v * .55, 1.5, 7) * (Math.random() < .5 ? -1 : 1); this.ev.push(['crash', v, why]); }
+  // inp: {l 左右 -1..1, f 前倾/团身, b 刹车, jump 按住, grab}
+  step(dt, inp, env) {
+    const W = this.W, K = this.K, s = this.s, inf = W.info(this.x, this.z, this.inf), fr = env.fresh, off = 1 - sstep(-3, 1.5, inf.sd), un = inf.ung, rd = sstep(-1, 1, inf.rd) * off, ln = this.crash > 0 ? 0 : inp.l; let { vx, vy, vz } = this; const sp = Math.hypot(vx, vy, vz);
+    const depth = (off * (.14 + .46 * fr) + (1 - off) * (un > .2 ? .05 + .30 * fr : .02 + .11 * fr)) * (1 - rd * .9); this.depth = depth; const sk = depth * lerp(.78, .20, clamp(sp / 15, 0, 1)) * K.sink; this.sink = damp(this.sink, this.air ? 0 : sk, 5, dt); this.pow = clamp(depth / .4, 0, 1);
+    this.st += clamp(ln - this.st, -dt * K.edgeK, dt * K.edgeK) * (Math.sign(ln) !== Math.sign(this.st) && ln ? 1.35 : 1);
+    vy -= G * dt; let nx = this.x + vx * dt, nz = this.z + vz * dt, ny = this.y + vy * dt; const LIM = 4060; if (Math.abs(nx) > LIM || Math.abs(nz) > LIM) { nx = clamp(nx, -LIM, LIM); nz = clamp(nz, -LIM, LIM); vx *= .2; vz *= .2; this.ev.push(['edge']); }
+    const gy = W.h(nx, nz) - this.sink, e = .5 + clamp(sp * .028, 0, .8); W.n(nx, nz, this.n, e); const n = this.n, vn = vx * n.x + vy * n.y + vz * n.z, gap = ny - gy; let contact = false;
+    if (gap <= 0 || (!this.air && gap < .16 && vn < 1.15 && vn > -6)) { contact = true; const J = -vn; if (vn < 0 || !this.air) { vx -= n.x * vn; vy -= n.y * vn; vz -= n.z * vn; } ny = gy; this.load = damp(this.load, clamp(J / dt, 0, 34), 12, dt); if (this.air) this.land(J, vx, vy, vz); this.air = false; this.airT = 0; }
+    else { this.airT += dt; if (!this.air && (gap > .16 || vn >= 1.15) && this.airT > .03) { this.air = true; this.pop = 0; this.w = 0; this.spinA = this.flipA = 0; this.y0 = ny; this.grabT = 0; } this.load = damp(this.load, 0, 14, dt); }
+    const N = Math.min(this.load, 26), ch = Math.cos(this.h), sh = Math.sin(this.h); let f = [sh, 0, ch]; if (contact) { const d = f[0] * n.x + f[2] * n.z; f = [sh - n.x * d, -n.y * d, ch - n.z * d]; const l = Math.hypot(...f) || 1; f = f.map(v => v / l); } const L = contact ? [n.y * f[2] - n.z * f[1], n.z * f[0] - n.x * f[2], n.x * f[1] - n.y * f[0]] : [ch, 0, -sh];
+    const v = Math.hypot(vx, vy, vz), vf = vx * f[0] + vy * f[1] + vz * f[2], vs = vx * L[0] + vy * L[1] + vz * L[2]; if (contact && v > 1.5) this.sw = vf < -.2 ? -1 : vf > .2 ? 1 : this.sw; const sw = this.sw;
+    this.tuck = damp(this.tuck, contact && inp.f && v > 5 && !inp.b ? 1 : 0, 4, dt); this.brk = damp(this.brk, contact && inp.b ? 1 : 0, 6, dt); this.push = damp(this.push, contact && inp.f && v < K.pushV && n.y > .80 && !this.crash ? 1 : 0, 5, dt);
+    if (this.crash > 0) {
+      this.crash += dt; if (contact) { const k = Math.max(0, 1 - (4.8 + 5 * this.pow) * dt / Math.max(v, .3)); vx *= k; vy *= k; vz *= k; } this.tumV = damp(this.tumV, 0, contact ? 1.1 + (v < 2 ? 3 : 0) : .1, dt); this.tumble += this.tumV * dt; if (this.crash > 1.5 && v < 1.6) { this.crash = 0; this.getup = 1; this.fl = 0; this.tumble = 0; const g = Math.atan2(n.x, n.z); this.h = Math.hypot(n.x, n.z) > .05 ? g + (this.side > 0 ? 1.2 : -1.2) : this.h; vx = vy = vz = 0; this.sw = 1; this.st = 0; this.ev.push(['up']); }
+    } else if (contact) {
+      const grip = K.grip * lerp(1, .84, this.pow) * (1 - .25 * rd), vv = Math.max(v, .5), aMax = grip * Math.max(N, 2.5) * lerp(.55, 1, clamp(v / 6, 0, 1)); let beta = Math.atan2(vs, Math.abs(vf) + 1e-4) * (sw > 0 ? 1 : 1); if (v < .6) beta = 0; // + = 速度偏左
+      const edge = Math.abs(this.st), Rc = K.R * lerp(1, .42, edge), wC = Math.min(vv / Rc, aMax / vv * 1.04), wP = K.piv * clamp(1.15 - v / 11, .0, 1) * clamp(v / 1.6, .45, 1), wT = this.st * Math.max(wC, wP) * (1 - .3 * this.tuck);
+      // 刹车: 双板低速犁式, 其余横板搓停
+      const wedge = !this.board && v < 7.5 ? this.brk * sstep(7.5, 5.5, v) : 0, hs = this.brk * (1 - wedge); if (inp.b && Math.abs(ln) > .3) this.side = ln > 0 ? 1 : -1; else if (inp.b && this.brk < .12) this.side = Math.abs(this.lean) > .06 ? Math.sign(this.lean) : this.board ? 1 : (this.side || 1);
+      let wY = wT; if (hs > .02) { const tgt = this.side * 1.32 * hs, cur = -beta; wY = lerp(wT, clamp((tgt - cur) * 5.5, -K.pivB, K.pivB), hs); } else if (Math.abs(ln) < .05 && v > .8) wY += clamp(beta * 3.2, -1.6, 1.6); if (!this.board && sw < 0 && v > 1) wY += (this.side || 1) * 2.6;
+      this.w = damp(this.w, wY, this.board ? 8 : 11, dt); this.h = wrap(this.h + this.w * dt);
+      // 侧向: 让速度方向转向板的朝向, 不损失速率
+      const aL = clamp(-beta * vv * 9, -aMax, aMax) * (1 - .82 * hs), vh = v > .05 ? [vx / v, vy / v, vz / v] : f, pl = [n.y * vh[2] - n.z * vh[1], n.z * vh[0] - n.x * vh[2], n.x * vh[1] - n.y * vh[0]]; vx += pl[0] * aL * dt; vy += pl[1] * aL * dt; vz += pl[2] * aL * dt; this.aLat = damp(this.aLat, aL, 10, dt);
+      const sb = Math.sin(Math.min(1.57, Math.abs(beta))), skd = sstep(.05, .9, sb); this.beta = beta; this.skidK = damp(this.skidK, skd * clamp(v / 3, 0, 1), 12, dt); const sinkD = this.sink * (2 + .115 * v * v) * (1 - .15 * this.tuck);
+      let dec = K.mu * N * (1 + (env.temp > -3 ? .5 : 0)) + N * K.skid * skd * (1 + .25 * this.pow) + N * .34 * wedge + lerp(K.cdS, K.cdT, this.tuck) * v * v + sinkD + rd * .5 + N * .025 * edge * clamp(v / 8, 0, 1); const nv = Math.hypot(vx, vy, vz), k = nv > 1e-4 ? Math.max(0, 1 - dec * dt / nv) : 0; vx *= k; vy *= k; vz *= k;
+      if (inp.b && v < 1.3) { const q = Math.exp(-7 * dt); vx *= q; vy *= q; vz *= q; } // 立刃站住
+      if (!inp.f && !inp.b && v < .9 && Math.abs(f[1]) < .05) { const q = Math.exp(-4 * dt); vx *= q; vy *= q; vz *= q; }
+      if (this.push > .3) { this.ph += dt * (this.board ? 5.2 : 6.0); const up = clamp(f[1] * G + K.mu * G + sinkD, 0, 6.6) * sstep(this.board ? 1.9 : 2.4, .9, v), a = K.push * Math.max(0, Math.sin(this.ph)) * 1.9 + up; vx += f[0] * a * dt; vy += f[1] * a * dt; vz += f[2] * a * dt; } if (v < .35 && this.push < .3 && Math.abs(ln) > .1) this.h = wrap(this.h + ln * 1.5 * dt);
+      if (inp.jump) this.charge = Math.min(1, this.charge + dt * 2.4); else if (this.charge > 0) { const j = (1.9 + 2.5 * this.charge) * K.jump * (1 - .3 * this.pow); vx += n.x * j; vy += n.y * j; vz += n.z * j; ny += .03; this.charge = 0; this.pop = 1; this.air = true; this.airT = .05; this.spinA = this.flipA = 0; this.grabT = 0; this.w = this.st * 2.4; this.ev.push(['jump', j]); }
+    } else {
+      this.charge = 0; const kd = K.cdS * v * dt; vx -= vx * kd; vz -= vz * kd; vy -= vy * kd; const tw = ln * K.spin; if (this.airT > .06 && (this.pop || this.airT > .42)) { this.w = damp(this.w, Math.abs(ln) > .05 ? tw : this.w * .4, Math.abs(ln) > .05 ? 3.6 : 1.6, dt); this.h = wrap(this.h + this.w * dt); this.spinA += this.w * dt; const ft = (inp.f ? 1 : 0) - (inp.b ? 1 : 0); this.flv = damp(this.flv ?? 0, this.airT > .22 ? ft * K.flip : 0, ft ? 5 : 4, dt); if (!ft && Math.abs(this.flipA) > .2) { const r = Math.round(this.flipA / 6.2832) * 6.2832 - this.flipA; this.flv += clamp(r * 3, -2.5, 2.5) * dt * 3; } this.fl += this.flv * dt; this.flipA += this.flv * dt; if (inp.grab) this.grabT += dt; } this.aLat = damp(this.aLat, 0, 4, dt); this.skidK = damp(this.skidK, 0, 10, dt); this.beta = 0;
+    }
+    if (contact && this.crash === 0) { this.fl = damp(this.fl, 0, 9, dt); this.flv = 0; }
+    this.x = nx; this.y = ny; this.z = nz; this.vx = vx; this.vy = vy; this.vz = vz; this.sp = Math.hypot(vx, vy, vz); this.dist += Math.hypot(vx, vz) * dt; this.contact = contact; this.fwd = f; this.left = L; if (contact) this.up = [n.x, n.y, n.z]; else { this.up = [damp(this.up[0], 0, 1.5, dt), 1, damp(this.up[2], 0, 1.5, dt)]; const l = Math.hypot(...this.up); this.up = this.up.map(q => q / l); }
+    this.pitch = Math.asin(clamp(-f[1], -1, 1)); this.slope = Math.acos(clamp(n.y, 0, 1)); this.collide(env); this.anim(dt, inp);
+  }
+  land(J, vx, vy, vz) {
+    const v = Math.hypot(vx, vy, vz), t = this.airT, dir = Math.atan2(vx, vz), b = v > 1.5 ? Math.abs(wrap(this.h - dir)) : 0, mis = Math.min(b, Math.PI - b), fl = Math.abs(wrap(this.fl)); this.cv += clamp(J * .55, 0, 6); this.shake = clamp(J * .05, 0, .5); if (t > .22) this.ev.push(['land', J, t]); this.sw = b > Math.PI / 2 ? -1 : 1; this.w *= .3;
+    if (this.crash > 0) return; if (fl > 1.05 || (mis > 1.05 && v > 5) || J > 11.5) return this.fall(Math.max(v, J), fl > 1.05 ? '空翻没转完' : J > 11.5 ? '落地太重' : '落地时板横过来了');
+    const sp = Math.round(Math.abs(this.spinA) * 57.296 / 180) * 180, fp = Math.round(Math.abs(this.flipA) / 6.2832), gr = this.grabT > .25; if (t > .55 || sp || fp) { const pts = Math.round(t * 120 + sp * 1.1 + fp * 520 + (gr ? 150 + this.grabT * 120 : 0)), nm = [fp ? (fp > 1 ? '两周' : '') + (this.flipA > 0 ? '前空翻' : '后空翻') : '', sp ? sp + '°' : '', gr ? '抓板' : ''].filter(Boolean).join(' + ') || '腾空'; this.score += pts; this.ev.push(['trick', nm, pts, t]); }
+  }
+  collide(env) {
+    if (this.y - this.W.h(this.x, this.z) < 6) env.trees?.(this.x, this.z, 2.2, t => { const dx = this.x - t[0], dz = this.z - t[2], r = .26 + .10 * t[3], d = Math.hypot(dx, dz); if (d < r) this.hit(dx / (d || 1), dz / (d || 1), r - d, '撞到树上', 4.2); });
+    env.obst?.(this.x, this.y, this.z, (nx, nz, dep, why, lim) => this.hit(nx, nz, dep, why, lim));
+  }
+  hit(nx, nz, dep, why, lim = 5) { this.x += nx * dep; this.z += nz * dep; const vn = this.vx * nx + this.vz * nz; if (vn < 0) { const k = 1.25; this.vx -= nx * vn * k; this.vz -= nz * vn * k; if (-vn > lim) this.fall(-vn, why); else if (-vn > 1) this.ev.push(['bump', -vn]); } }
+  anim(dt, inp) {
+    const s = this.s, v = this.sp, L = this.left, U = this.up, al = this.aLat; // 有效重力方向 → 身体倾斜
+    let ux = L[0] * al, uy = G + L[1] * al, uz = L[2] * al; const a = Math.atan2(ux * L[0] + uy * L[1] + uz * L[2], Math.max(.5, ux * U[0] + uy * U[1] + uz * U[2])), tgt = this.air ? this.st * .22 : clamp(a, -1.02, 1.02); this.lean = damp(this.lean, tgt, this.air ? 3 : this.board ? 7.5 : 9, dt); s.inc = this.lean; const eT = this.air ? 0 : clamp(this.lean * 1.12 + this.st * .10 + Math.sign(this.lean || 1) * this.skidK * .12, -1.12, 1.12); s.edge = damp(s.edge, eT, 12, dt);
+    const ld = clamp((this.load / G - 1) * .10, -.16, .24), cT = clamp(.26 + .22 * Math.min(1, Math.abs(this.lean)) + .20 * this.tuck + .50 * this.charge + ld + (this.air ? .18 + .3 * this.grab : 0) + .12 * this.brk + this.pow * .08, 0, 1); this.cv += ((cT - this.cs) * 90 - this.cv * 14) * dt; this.cs = clamp(this.cs + this.cv * dt, -.05, 1.05); s.c = this.cs; s.tuck = this.tuck; s.wedge = damp(s.wedge, !this.board && v < 7.5 ? this.brk : 0, 7, dt); s.push = this.push; s.ph = this.ph; s.sw = damp(s.sw, this.sw, 5, dt);
+    s.twist = damp(s.twist, this.air ? clamp(this.w * .10, -.5, .5) : clamp(-this.w * .22 + this.beta * .55, -.85, .85) * (this.board ? .6 : 1), 7, dt); s.look = damp(s.look, clamp(this.st * .45 + this.beta * .35, -.7, .7), 5, dt); s.lead = Math.sin(this.dist * .22) * .15; this.grab = damp(this.grab, this.air && inp.grab && this.airT > .15 ? 1 : 0, 8, dt); s.grab = this.grab; s.air = damp(s.air, this.air ? 1 : 0, 5, dt); s.arm = damp(s.arm, this.air ? .8 + .4 * Math.min(1, this.airT) : clamp(this.skidK * .5 + this.shake, 0, 1), 6, dt); s.wob += dt; this.shake = Math.max(0, this.shake - dt * .8);
+    // 入弯点杖: 换刃瞬间, 弯内侧
+    const sg = this.st > .25 ? 1 : this.st < -.25 ? -1 : 0; if (sg && sg !== this.lastSg) { this.lastSg = sg; if (!this.board && v > 3) this.pl = { k: sg, t: 0 }; } const p = this.pl; let a0 = 0, a1 = 0; if (p) { p.t += dt * 2.6; const q = Math.sin(Math.min(1, p.t) * Math.PI); p.k > 0 ? a0 = q : a1 = q; if (p.t >= 1) this.pl = null; } s.plL = damp(s.plL, a0, 14, dt); s.plR = damp(s.plR, a1, 14, dt);
+    if (this.getup > 0) this.getup = Math.max(0, this.getup - dt * 1.4);
+  }
+  // 根变换: 板的坐标系 + 空翻/翻滚
+  root() {
+    let f = this.fwd, u = this.up; const l = [u[1] * f[2] - u[2] * f[1], u[2] * f[0] - u[0] * f[2], u[0] * f[1] - u[1] * f[0]], ll = Math.hypot(...l) || 1, X = l.map(v => v / ll), Z = [X[1] * u[2] - X[2] * u[1], X[2] * u[0] - X[0] * u[2], X[0] * u[1] - X[1] * u[0]]; let b = [X, u, Z], o = [this.x, this.y, this.z]; const rot = (ax, an, c) => { const cs = Math.cos(an), sn = Math.sin(an), R = v => { const d = v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2], cr = [ax[1] * v[2] - ax[2] * v[1], ax[2] * v[0] - ax[0] * v[2], ax[0] * v[1] - ax[1] * v[0]]; return v.map((q, i) => q * cs + cr[i] * sn + ax[i] * d * (1 - cs)); }, p = o.map((q, i) => q + u[i] * c), r = R(u.map(q => -q * c)); b = b.map(R); o = p.map((q, i) => q + r[i]); };
+    if (Math.abs(this.fl) > .001) rot(this.board ? X : X, this.fl, .95); if (this.crash > 0) { const k = sstep(0, .25, this.crash); rot(Z, this.tumble * .75 + k * 1.2 * Math.sign(this.tumV || 1), .42); rot(X, this.tumble * .5 + k * .35, .42); const h = this.W.h(this.x, this.z); o[1] = Math.max(o[1], h - .2); o = o.map((q, i) => q - u[i] * .12 * k); } if (this.getup > 0) { const g = this.getup * this.getup; rot(Z, g * .9, .1); }
+    return { o, b };
+  }
+}

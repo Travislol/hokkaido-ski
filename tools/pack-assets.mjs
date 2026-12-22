@@ -1,0 +1,4 @@
+// 公共素材 → assets/common.js (base64, file:// 可用)
+import sharp from 'sharp'; import fs from 'node:fs'; const T = 'assets-src/tex/', O = 'assets-src/out/', f = k => fs.readFileSync(O + k), J = {
+  snn: () => f('snn.webp'), trk: () => f('trk.webp'), imp_d: () => f('imp_d.webp'), imp_n: () => f('imp_n.webp'), branch_d: () => f('branch_d.webp'), branch_n: () => f('branch_n.webp'), twig: () => f('twig.webp'), bark: () => sharp(T + 'fir_bark_diff.jpg').resize(512, 512).webp({ quality: 78 }).toBuffer(), ...(fs.existsSync(O + 'skier.bin') ? { skier: () => f('skier.bin') } : {}) };
+fs.mkdirSync('assets', { recursive: true }); const o = await Promise.all(Object.entries(J).map(async ([k, g]) => `"${k}":"${(await g()).toString('base64')}"`)), s = `(window.__A=window.__A||{},Object.assign(window.__A,{${o.join(',\n')}}));\n`; fs.writeFileSync('assets/common.js', s); console.log('common', (s.length / 1e6).toFixed(2), 'MB');
