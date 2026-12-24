@@ -35,8 +35,12 @@ export class World {
     const mg = sstep(.6, .95, un) * sstep(0, 5, sd); if (mg > 0) m += mg * .46 * (Math.sin(x * 1.21 + n1 * 9 + z * .23) * Math.sin(z * 1.13 + n2 * 7 - x * .19) * .5);
     return m - kr * .55 + sstep(.1, .9, 1 - Math.abs(rd + 1.5) / 1.5) * .55 * (.6 + n2 * .8);
   }
-  h(x, z) { return Math.abs(x) < HN - 12 && Math.abs(z) < HN - 12 ? this.hb(x, z) + this.micro(x, z) : this.hl(x, z); }
-  n(x, z, out, e = .55) { const gx = (this.h(x + e, z) - this.h(x - e, z)) / (2 * e), gz = (this.h(x, z + e) - this.h(x, z - e)) / (2 * e), l = 1 / Math.sqrt(gx * gx + gz * gz + 1); out.x = -gx * l; out.y = l; out.z = -gz * l; return out; }
+  h0(x, z) { return Math.abs(x) < HN - 12 && Math.abs(z) < HN - 12 ? this.hb(x, z) + this.micro(x, z) : this.hl(x, z); }
+  h(x, z) { return this.K ? this.h0(x, z) + this.kh(x, z) : this.h0(x, z); }
+  // 比赛跳台(K): u 沿滑行方向 v 横向。起跳沿处高度突变, 法线另按坡面延长线算, 否则起跳速度会被“断崖”的法线抹掉
+  kf(k, u, v) { return u < 0 || u > k.L + .4 ? 0 : k.H * Math.pow(u / k.L, 1.75) * sstep(k.w / 2 + 1.25, k.w / 2, Math.abs(v)); }
+  kh(x, z, g) { for (const k of this.K) { const dx = x - k.x, dz = z - k.z; if (dx * dx + dz * dz > 130) continue; const u = dx * k.tx + dz * k.tz, v = dx * k.tz - dz * k.tx; if (u < 0 || u > k.L || Math.abs(v) > k.w / 2 + 1.25) continue; if (g) { const e = .12, a = (this.kf(k, u + e, v) - this.kf(k, Math.max(0, u - e), v)) / (2 * e), b = (this.kf(k, u, v + e) - this.kf(k, u, v - e)) / (2 * e); g[0] = a * k.tx + b * k.tz; g[1] = a * k.tz - b * k.tx; } return this.kf(k, u, v); } return 0; }
+  n(x, z, out, e = .55) { let gx = (this.h0(x + e, z) - this.h0(x - e, z)) / (2 * e), gz = (this.h0(x, z + e) - this.h0(x, z - e)) / (2 * e); if (this.K) { const g = this.kg ??= [0, 0]; g[0] = g[1] = 0; if (this.kh(x, z, g) > 0) { gx += g[0]; gz += g[1]; } } const l = 1 / Math.sqrt(gx * gx + gz * gz + 1); out.x = -gx * l; out.y = l; out.z = -gz * l; return out; }
   alt(x, z, y) { return y + (x * x + z * z) * .87 / 12742000; }
   info(x, z, o = {}) { const i = clamp(Math.round((x + HN) / CN), 0, NN - 1), j = clamp(Math.round((z + HN) / CN), 0, NN - 1), k = j * NN + i; o.sd = (this.b8(this.sdf, x, z) - 128) / 4.8; o.rid = this.rid[k]; o.lit = this.lit[k]; o.ung = this.b8(this.ung, x, z) / 255; o.fo = this.b8(this.fo, x, z) / 255; o.rd = (this.b8(this.rd, x, z) - 128) / 10; return o; }
 }
