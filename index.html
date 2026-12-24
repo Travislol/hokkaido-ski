@@ -17,9 +17,12 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hide{display:none!important}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
-#load{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 calc(9*var(--vh)) max(calc(6*var(--vw)),24px);background:linear-gradient(180deg,#2b3d4a,#0e1418 78%);z-index:40;transition:opacity .7s}
-#load h1{font-size:clamp(36px,calc(6*var(--vw)),72px);font-weight:700;line-height:1.05}#load p{color:var(--dim);margin:12px 0 20px}
-#bar{width:min(420px,calc(70*var(--vw)));height:3px;background:var(--line)}#bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .25s}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(calc(4*var(--vw)),calc(var(--sr) + 20px)) calc(var(--sb) + max(calc(5*var(--vh)),18px)) max(calc(4*var(--vw)),calc(var(--sl) + 20px));background:#0e1418;z-index:40;overflow:hidden;transition:opacity .7s}#load>*{position:relative}
+#load .lb,#load .ls{position:absolute;inset:0}.lb{background-size:cover;background-position:50% 40%;opacity:0;transition:opacity 1.6s;animation:kb 34s ease-in-out infinite alternate;will-change:transform,opacity}.lb.on{opacity:1}.ls{background:linear-gradient(180deg,rgba(9,15,21,0) 38%,rgba(9,15,21,.5) 66%,rgba(9,15,21,.86))}@keyframes kb{from{transform:scale(1.01)}to{transform:scale(1.09)}}@media (prefers-reduced-motion:reduce){.lb{animation:none}}
+#load h1{font-size:clamp(34px,calc(5.4*var(--vw)),68px);font-weight:700;line-height:1.05;text-shadow:0 2px 18px rgba(8,14,20,.45)}
+#tip{margin:14px 0 18px;min-height:3em;max-width:min(640px,92%);font-size:clamp(14px,calc(1.25*var(--vw)),17px);line-height:1.5;text-shadow:0 1px 8px rgba(8,14,20,.7);transition:opacity .3s}#tip b{color:var(--hot);font-weight:600;margin-right:12px}
+#tip kbd{display:inline-block;min-width:1.7em;padding:0 .45em;margin:0 2px;border-radius:4px;background:rgba(255,255,255,.18);font:600 .92em/1.55 var(--num);text-align:center}#load .lr{display:flex;justify-content:space-between;gap:24px;margin-top:10px;font-size:13px;color:var(--dim);text-shadow:0 1px 6px rgba(8,14,20,.8)}#lc{text-align:right}
+#bar{width:100%;height:3px;background:rgba(255,255,255,.24)}#bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .25s}
 #retry{align-self:flex-start;margin-top:18px;padding:11px 30px;border-radius:4px;background:var(--ink);color:#10161a;font-weight:600}
 #menu{position:fixed;inset:0;z-index:20;pointer-events:none}
 #menu::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,16,21,.86),rgba(10,16,21,.66) 30%,rgba(10,16,21,0) 52%)}
@@ -119,8 +122,40 @@ VIEW.fit();
 <div id="modes" class="hide"><div class="box"><div class="mh"><h2 id="mt"></h2><button id="mx">返回</button></div><div id="ml"></div></div></div>
 <div id="ward" class="hide"><h2>换装</h2><b>服装</b><div class="opts sw" id="wC"></div><b>雪镜</b><div class="opts" id="wG"></div><p id="wl"></p><button id="bWd">完成</button></div>
 <div id="res" class="hide"><div class="box"><h2 id="rt"></h2><div id="rm"></div><table id="rb"></table><div class="go"><button id="bAgain">再滑一次</button><button id="bCont">继续自由滑</button><button id="bMenu">返回菜单</button></div></div></div>
-<div id="load"><h1>北海道滑雪</h1><p id="lt">正在启动</p><div id="bar"><i></i></div><button id="retry" class="hide">重试</button></div>
+<div id="load"><div class="ls"></div><h1>北海道滑雪</h1><p id="tip"></p><div id="bar"><i></i></div><div class="lr"><span id="lt">正在启动</span><span id="lc"></span></div><button id="retry" class="hide">重试</button></div>
 <script>
+// 加载画面: 所选雪场的风景(游戏内实景渲染)轮换 + 小技巧; 点一下换一条, 每次打开接着上次往下讲
+{const $=i=>document.getElementById(i),box=$('load'),tc=VIEW.touch,PH={"n1":"/9j/2wBDABMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////2wBDARMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////wgARCAALABQDASIAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAABQABA//EABYBAQEBAAAAAAAAAAAAAAAAAAABA//aAAwDAQACEAMQAAAAbwTpNF4qP//EAB0QAAEEAgMAAAAAAAAAAAAAAAEABBESA0ICUlP/2gAIAQEAAT8AGRqN0HDU7QrtfQIgVWECJhV49Qv/xAAXEQADAQAAAAAAAAAAAAAAAAAAAhJS/9oACAECAQE/AJbRLbP/xAAXEQADAQAAAAAAAAAAAAAAAAAAIVEi/9oACAEDAQE/AFDMP//Z","n2":"/9j/2wBDABMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////2wBDARMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////wgARCAALABQDASIAAhEBAxEB/8QAGAAAAwEBAAAAAAAAAAAAAAAAAAQFAgP/xAAWAQEBAQAAAAAAAAAAAAAAAAABAgP/2gAMAwEAAhADEAAAALHOXvSHxAT/xAAeEAACAAYDAAAAAAAAAAAAAAAAAQIDEBIjQhExUv/aAAgBAQABPwDAtjA9i2R6Ry7O2QOn/8QAFxEAAwEAAAAAAAAAAAAAAAAAAAIRUv/aAAgBAgEBPwCPoj6P/8QAFhEAAwAAAAAAAAAAAAAAAAAAACJR/9oACAEDAQE/AEgkP//Z","r1":"/9j/2wBDABMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////2wBDARMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////wgARCAALABQDASIAAhEBAxEB/8QAGAAAAwEBAAAAAAAAAAAAAAAAAAIFAwT/xAAWAQEBAQAAAAAAAAAAAAAAAAACAQP/2gAMAwEAAhADEAAAAKq8rjTYlkX/xAAeEAEAAwACAgMAAAAAAAAAAAABAAIDBBESMTJCUv/aAAgBAQABPwBtxq+9CF+Pb7kTD9kzxzDvwJpSqfEiHbP/xAAZEQACAwEAAAAAAAAAAAAAAAAAARITUVL/2gAIAQIBAT8Am+mWPT//xAAWEQEBAQAAAAAAAAAAAAAAAAAAEwH/2gAIAQMBAT8Amjj/2Q==","r2":"/9j/2wBDABMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////2wBDARMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////wgARCAALABQDASIAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAABAABAv/EABYBAQEBAAAAAAAAAAAAAAAAAAEAAv/aAAwDAQACEAMQAAAAV0JmjYsX/8QAHRAAAgICAwEAAAAAAAAAAAAAAQIAEQMEITEzQf/aAAgBAQABPwAbDXQxQblGjjEbbyA+Iju6qab7UKhaoVxccknuf//EABYRAQEBAAAAAAAAAAAAAAAAAAASYf/aAAgBAgEBPwC8U//EABURAQEAAAAAAAAAAAAAAAAAAAAS/9oACAEDAQE/AIS//9k=","t1":"/9j/2wBDABMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////2wBDARMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////wgARCAALABQDASIAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAABQABA//EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/aAAwDAQACEAMQAAAAVwHpqNQEf//EAB0QAAIBBQEBAAAAAAAAAAAAAAABAgQSMVFSAxH/2gAIAQEAAT8Aup+i7w2X0/RNuM2kxt7eCUn9yf/EABkRAAMAAwAAAAAAAAAAAAAAAAABAhFCUv/aAAgBAgEBPwBKnsYro//EABkRAAIDAQAAAAAAAAAAAAAAAAABEiJBUv/aAAgBAwEBPwBxWFeT/9k=","t2":"/9j/2wBDABMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////2wBDARMTExMUExUYGBUeIB0gHiwoJSUoLEMwMzAzMENlP0o/P0o/ZVlsWFJYbFmhfnBwfqG6nJScuuHJyeH/////////wgARCAALABQDASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABAAF/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAL/2gAMAwEAAhADEAAAAMmI25LIj//EAB4QAAICAQUBAAAAAAAAAAAAAAECAAMRBCExQVFS/9oACAEBAAE/ABWPRCqfQjsitjBg4mmrRjusuUCxxjuf/8QAGREAAQUAAAAAAAAAAAAAAAAAAAECERJR/9oACAECAQE/AJdpZT//xAAXEQADAQAAAAAAAAAAAAAAAAAAARFR/9oACAEDAQE/AIsIj//Z"},
+BG={niseko:[['n1','清晨的羊蹄山，海拔 1898 米，也叫虾夷富士'],['n2','从比罗夫山腰望羊蹄山，相距 12 公里']],rusutsu:[['r2','洞爷湖与中岛，对岸是冒着蒸汽的有珠山'],['r1','从西山山顶看朝霞里的羊蹄山']],teine:[['t1','日出时的石狩湾，从手稻山顶望过去'],['t2','手稻山顶俯瞰札幌夜景']]},
+K=s=>s.replace(/\[(.+?)\]/g,'<kbd>$1</kbd>'),
+T=[tc?'左手按 ◀ ▶ 转弯。右手按住「加速」会团身往下冲，按「刹停」横过板来停下。':'按 [A] [D] 转弯，按住 [W] 团身加速，按 [S] 刹停。',
+tc?'按住「跳跃」蓄力，松开就起跳。上跳台时到了台沿再松手。':'按住 [空格] 蓄力，松开就起跳。上跳台时到了台沿再松手。',
+'选好雪道后点「比赛」，有旗门计时、对手竞速和花式跳台三种玩法。',
+tc?'腾空后按 ◀ ▶ 转体，再按住「跳跃」抓板，重新按「加速」或「刹停」是空翻。':'腾空后按 [A] [D] 转体，重新按 [W] 或 [S] 空翻，按住 [Shift] 抓板。',
+'落地时让板头对着滑行方向，板横过来落地会摔。',
+tc?'滑到缆车下站附近会出现「缆车」按钮。上车后点「到山顶」可以跳过这段路。':'滑到缆车下站附近按 [E] 坐缆车，车上再按一次直接到山顶。',
+'比赛时雪面上的蓝线是赛道边界，橙色箭头指着推荐路线。',
+tc?'卡在树林里或者滑丢了，点「回道」回到雪道上。':'卡在树林里或者滑丢了，按 [R] 回到雪道上。',
+'漏一道旗门只加罚 1 秒，接着往下滑就好。',
+'单板弯转得更小，双板直冲更快。',
+'旗门计时破了纪录，下一次会有自己的影子陪跑。',
+'16 秒内接上下一个花式就算连击，得分最多翻到 3 倍。',
+'奖牌能解锁新雪镜，在菜单右上角的「换装」里换。',
+'时速 32 公里以上贴着树滑过去，加 50 分。撞上可就摔了。',
+'想滑深雪，把天气换成「粉雪大雪」，再滑到压雪道外面去。',
+tc?'点「景点」显示远处山和湖的名字。':'按 [V] 显示远处山和湖的名字。',
+tc?'天气和时间在菜单里就能改。':'按 [1] 到 [7] 换天气，按 [T] 快进一小时，夜里按 [L] 开头灯。',
+'留寿都的ヘブンリービュー，滑到中段往右看能望见洞爷湖。',
+'菜单里的「观景点」可以直接去看风景，每座雪场有四处。',
+'画面卡的话，在菜单里把画质改成「流畅」。',
+...(tc&&!navigator.standalone&&!matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches?['用浏览器的「添加到主屏幕」，以后从图标打开就是全屏。']:[])];
+let n=0,ti=0,bi=0,cur='',L=[];try{n=+localStorage.getItem('hks_tip')||0}catch{}
+const tip=()=>{const e=$('tip');e.style.opacity=0;setTimeout(()=>{e.innerHTML='<b>小技巧</b>'+K(T[n%T.length]);e.style.opacity=1;n++;try{localStorage.setItem('hks_tip',n%T.length)}catch{}},e.firstChild?280:0)},arm=()=>{clearInterval(ti);ti=setInterval(tip,6500)};
+window.LOAD={show(k){if(!BG[k]||cur===k)return;this.stop();cur=k;L.forEach(e=>e.remove());let i=0;L=BG[k].map(([f])=>{const d=document.createElement('div');d.className='lb';d.style.backgroundImage='url(data:image/jpeg;base64,'+PH[f]+')';box.prepend(d);return d});
+const get=j=>new Promise(r=>{const m=new Image(),u='assets/bg-'+BG[k][j][0]+'.jpg';m.onload=()=>{L[j].style.backgroundImage='url('+u+')';r(1)};m.onerror=()=>r(0);m.src=u}),on=j=>{L.forEach((e,q)=>e.classList.toggle('on',q===j));$('lc').textContent=BG[k][j][1]};
+on(0);get(0).then(()=>{if(cur!==k)return;let ok=0;setTimeout(()=>{if(cur===k)get(1).then(v=>{ok=v})},1500);bi=setInterval(()=>{if(ok)on(i^=1)},9000)});tip();arm()},stop(){clearInterval(ti);clearInterval(bi);cur=''}};
+box.addEventListener('click',e=>{if(cur&&e.target.id!=='retry'){tip();arm()}});
+let r=(location.hash.match(/r=(\w+)/)||[])[1];if(!BG[r])try{r=JSON.parse(localStorage.getItem('hks_resort'))}catch{}LOAD.show(BG[r]?r:'niseko')}
 window.loadErr=t=>{const l=document.getElementById('lt'),b=document.getElementById('retry');if(!l||window.__g?.G.ready)return;l.textContent=t;b.classList.remove('hide');b.onclick=()=>location.reload()};
 addEventListener('error',e=>{if(e.message)loadErr('启动出错：'+e.message)});
 // 片头: 游戏加载完再播(边加载边播会掉帧, 按钮也迟钝), 播完或跳过直接进菜单。带 # 参数(测试)、同一次会话里刷新、系统要求减少动态效果时不自动播放; 不让自动播放、缺文件或 6 秒还播不出来就让开
@@ -134,6 +169,6 @@ v.play().then(snd,()=>{v.muted=true;snd();v.play().catch(()=>end())});w.offsetWi
 {document.getElementById('bIntro').onclick=()=>INTRO.play();let seen=0;try{seen=sessionStorage.getItem('hks_intro')}catch{}if(!seen&&location.hash.length<2&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const t=setInterval(()=>{if(window.__g?.G.ready){clearInterval(t);INTRO.play()}},40)}}
 </script>
 </div>
-<script onerror="loadErr('找不到 game.js，请确认文件夹完整')" src="game.js?v=53ea5f8d"></script>
+<script onerror="loadErr('找不到 game.js，请确认文件夹完整')" src="game.js?v=1e689cf8"></script>
 </body>
 </html>
