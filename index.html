@@ -6,11 +6,13 @@
 <title>北海道滑雪</title>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="北海道滑雪"><meta name="theme-color" content="#0e1418">
 <link rel="apple-touch-icon" href="icon-180.png">
-<script>if(location.protocol!=='file:')document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="manifest.json">')</script>
+<script>if(navigator.standalone===true)document.documentElement.classList.add('app');if(location.protocol!=='file:')document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="manifest.json">')</script>
 <style>
 :root{--ink:#f3f6f8;--dim:rgba(228,236,242,.68);--line:rgba(255,255,255,.15);--glass:rgba(12,18,23,.62);--hot:#ff6d2e;--num:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;--txt:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Yu Gothic UI","Noto Sans SC",system-ui,sans-serif}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#0e1418;color:var(--ink);font:14px/1.5 var(--txt);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+/* 主屏幕全屏: 根元素必须是 100vh, iOS 才会把网页区域撑满整块屏幕; 用 100%/100dvh 会在一端留下网页画不到的黑条 */
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}html.app,html.app body{height:100vh}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;transform-origin:0 0;--vw:1vw;--vh:1vh;--sl:max(env(safe-area-inset-left,0px),var(--il,0px));--sr:calc(max(env(safe-area-inset-right,0px),var(--ir,0px)) + var(--gx,0px));--sb:calc(env(safe-area-inset-bottom,0px) + var(--gy,0px))}
 #stage.rot{--vw:1vh;--vh:1vw;--sl:max(env(safe-area-inset-top,0px),var(--il,0px));--sr:calc(max(env(safe-area-inset-bottom,0px),var(--ir,0px)) + var(--gx,0px));--sb:env(safe-area-inset-left,0px)}
@@ -169,6 +171,6 @@ v.play().then(snd,()=>{v.muted=true;snd();v.play().catch(()=>end())});w.offsetWi
 {document.getElementById('bIntro').onclick=()=>INTRO.play();let seen=0;try{seen=sessionStorage.getItem('hks_intro')}catch{}if(!seen&&location.hash.length<2&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const t=setInterval(()=>{if(window.__g?.G.ready){clearInterval(t);INTRO.play()}},40)}}
 </script>
 </div>
-<script onerror="loadErr('找不到 game.js，请确认文件夹完整')" src="game.js?v=f3e8e48b"></script>
+<script onerror="loadErr('找不到 game.js，请确认文件夹完整')" src="game.js?v=1eed72e3"></script>
 </body>
 </html>
