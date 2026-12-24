@@ -1,5 +1,5 @@
 // 冬季天气: 预设 → 平滑过渡 → 驱动云/雾/降雪/风, 并累积新雪厚度(反馈到雪面外观与滑行阻力)
-import { U, clamp, damp, lerp } from './env.js';
+import { sstep, U, clamp, damp, lerp } from './env.js';
 const P = o => ({ cov: .1, base: 2100, thick: 900, sig: .030, strat: 0, cirrus: .3, mie: 1, haze: 1.6e-5, fog: 0, fogK: .004, fogY: 300, cap: 9000, capD: 0, snow: 0, wind: 3, temp: -8, ...o });
 export const WX = {
   clear: P({ name: '晴朗', jp: '快晴', cov: .0, cirrus: .34, mie: .45, haze: 1.05e-5, wind: 2.5, temp: -9 }),
@@ -20,7 +20,7 @@ export class Weather {
     this.fresh = clamp(this.fresh + dt * (s.snow > .08 ? s.snow / 90 : -.0012), .06, 1); this.load = damp(this.load, clamp(.66 + s.snow * .4, 0, 1), .02, dt);
     if (this.auto) { this.autoT -= dt; if (this.autoT < 0) { const n = NEXT[this.key]; this.set(n[Math.random() * n.length | 0]); } }
     this.hour = (this.hour + dt * this.timeRate / 3600 + 24) % 24; this.windA += dt * .004 * Math.sin(this.hour * 9); const wv = s.wind * 5; this.off[0] += Math.cos(this.windA) * wv * dt; this.off[1] += Math.sin(this.windA) * wv * dt;
-    U.uCloud.value.set(this.off[0], this.off[1], s.cov, clamp((s.cov - .02) * 5, 0, 1)); U.uCloudB.value.set(s.base, s.thick, s.sig, s.strat); U.uFog.value.set(s.fog, s.fogK, s.fogY, s.haze); U.uCap.value.set(s.cap + 40 * Math.sin(U.uTime.value * .05), s.capD, 0, 0); U.uWx.value.set(0, 0, 1, s.snow); U.uFresh.value = this.fresh; U.uLoad.value = this.load;
+    U.uCloud.value.set(this.off[0], this.off[1], s.cov, clamp((s.cov - .02) * 5, 0, 1)); U.uCloudB.value.set(s.base, s.thick, s.sig, s.strat); { const h = this.hour, m = sstep(4.6, 6.2, h) * sstep(9.4, 7.7, h) * clamp(1 - s.cov * 1.3, 0, 1) * clamp(1 - s.snow * 6, 0, 1); /* 晴朗清晨: 辐射冷却在盆地里积起薄雾 */ U.uFog.value.set(s.fog + .00022 * m, s.fogK + (.011 - s.fogK) * m, s.fogY + ((this.valley ?? 200) - s.fogY) * m, s.haze); } U.uCap.value.set(s.cap + 40 * Math.sin(U.uTime.value * .05), s.capD, 0, 0); U.uWx.value.set(0, 0, 1, s.snow); U.uFresh.value = this.fresh; U.uLoad.value = this.load;
     // 压雪: 清晨最平整, 日间被滑乱; 夜场前重新压一遍
     const h = this.hour; U.uGroom.value = h < 5 ? 1 : h < 9 ? 1 : h < 16 ? lerp(1, .42, (h - 9) / 7) : h < 17 ? .8 : h < 21 ? lerp(.8, .5, (h - 17) / 4) : 1;
     const t = U.uTime.value, gust = 1 + .4 * Math.sin(t * .7) * Math.sin(t * .23 + 1); this.gust = gust; U.uWind.value.set(Math.cos(this.windA) * s.wind * gust, Math.sin(this.windA) * s.wind * gust);

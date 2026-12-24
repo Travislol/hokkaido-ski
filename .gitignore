@@ -1,3 +1,6 @@
 node_modules/
-# 标高瓦片、航拍与贴图原件(约 234 MB), 只在重新生成地形或素材时需要; 游玩与 npm run build 不依赖
+# 标高瓦片、航拍与贴图原件(约 274 MB), 只在重新生成地形或素材时需要; 游玩与 npm run build 不依赖
 assets-src/
+
+# 片头高清母版(83 MB), 游戏里用的是 assets/intro*.mp4
+片头/

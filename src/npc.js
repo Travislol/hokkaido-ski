@@ -10,13 +10,13 @@ export class Crowd {
   constructor(W, runs, props) { this.W = W; this.runs = runs; this.props = props; this.l = []; this.R = mulberry(Date.now() & 65535); }
   spawn(me, run, n) { this.l = []; const R = this.R, near = this.runs.list.map(r => ({ r, d: Math.min(...[0, .25, .5, .75, .99].map(t => { const p = r.p[Math.floor(t * (r.p.length - 1))]; return Math.hypot(p[0] - me.x, p[1] - me.z); })) })).sort((a, b) => a.d - b.d).slice(0, 6).map(a => a.r); for (let i = 0; i < n; i++) { const r = i < n * .55 ? run : near[i % near.length], c = { i: i + 1, m: new Rider(this.W), inp: { l: 0 }, lvl: R() }; this.place(c, r, r === run ? 30 + R() * Math.min(520, r.L - 60) : R() * r.L * .9); this.l.push(c); } }
   place(c, r, s) { const R = this.R, o = this.runs.pos(r, clamp(s, 5, r.L - 30), {}), bd = R() < .38 ? 1 : 0, k = (R() - .5) * o.w; c.m.reset(o.x + o.tz * k, o.z - o.tx * k, Math.atan2(o.tx, o.tz), bd); const ab = .45 + .55 * c.lvl, v = 4 + 6 * ab; c.m.vx = o.tx * v; c.m.vz = o.tz * v; c.p = new Pilot(this.runs, r, { hit: (x, y, z, f) => this.props.hit(x, y, z, f), ph: R() * 6.28, wl: 30 + 34 * R(), amp: .28 + .34 * R(), vmax: [0, 8, 11, 13, 14][r.d] * (.7 + .6 * ab) }); c.look = null; c.rest = 0; }
-  update(dt, me, env, figs, cam) {
+  update(dt, me, env, figs, cam, ride) {
     const R = this.R, cp = cam.position, e2 = env; for (const c of this.l) { const m = c.m, d = Math.hypot(m.x - me.x, m.z - me.z); if (c.look === null) { c.look = R() * 8 | 0; figs.setLook(c.i, c.look); }
       c.lost = c.p.d > 32 ? (c.lost ?? 0) + dt : 0; if (c.lost > 5 && d > 60) { this.place(c, c.p.run, R() * c.p.run.L * .8); c.lost = 0; }
       if (d > 620) { const run = this.runs.run ?? c.p.run, s = (this.runs.s ?? 0) + 180 + R() * 260; if (s < run.L - 60 && R() < .7) this.place(c, run, s); else if (d > 1400) this.place(c, c.p.run, R() * c.p.run.L * .8); }
       if (c.rest > 0) { c.rest -= dt; c.inp.l = 0; c.inp.b = 1; c.inp.f = 0; } else { if (c.p.drive(m, dt, c.inp)) this.place(c, c.p.run, 8 + R() * 60); if (R() < dt * .012) c.rest = 3 + R() * 6; if (d < 9) { const dx = m.x - me.x, dz = m.z - me.z, L = m.left, s = dx * L[0] + dz * L[2]; c.inp.l = clamp(c.inp.l + Math.sign(s || 1) * (1 - d / 9) * .8, -1, 1); } }
-      let r = Math.min(dt, .04); m.step(r, c.inp, e2); m.ev.length = 0; if (d < .95 && !me.crash && !m.crash) { const rv = Math.hypot(m.vx - me.vx, m.vz - me.vz), nx = (me.x - m.x) / (d || 1), nz = (me.z - m.z) / (d || 1); me.x += nx * .2; me.z += nz * .2; if (rv > 5) { me.fall(rv, '撞到其他滑手'); m.fall(rv, ''); } }
-      const cd = Math.hypot(m.x - cp.x, m.y - cp.y, m.z - cp.z); if (cd < 420) figs.put(c.i, m.s, m.board, m.root(), cd < 16 ? 1 : 2, cd < 42); }
+      let r = Math.min(dt, .04); m.step(r, c.inp, e2); m.ev.length = 0; if (d < .95 && !ride && Math.abs(m.y - me.y) < 1.7) { const rv = Math.hypot(m.vx - me.vx, m.vz - me.vz), nx = (me.x - m.x) / (d || 1), nz = (me.z - m.z) / (d || 1); const p = (.95 - d) * .5 + .01; me.x += nx * p; me.z += nz * p; m.x -= nx * p; m.z -= nz * p; if (rv > 5 && !me.crash && !m.crash) { me.fall(rv, '撞到其他滑手'); m.fall(rv, ''); } }
+      const cd = Math.hypot(m.x - cp.x, m.y - cp.y, m.z - cp.z); if (cd < 420) { const r = figs.put(c.i, m.s, m.board, m.root(), cd < 16 ? 1 : 2, cd < 42); if (m.crash || m.getup || m.rs) figs.rest(c.i, m, this.W, r, dt); } }
   }
   dispose() { this.l = []; }
 }

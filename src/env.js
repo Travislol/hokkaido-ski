@@ -34,7 +34,8 @@ vec3 applyFog(vec3 col, vec3 wp){
   float sc=exp(-max(0.,(cameraPosition.y+wp.y)*.5)/2600.); vec3 bt=vec3(.62,.86,1.32)*uFog.w*sc; vec3 Ta=exp(-bt*L); float Tf=exp(-od);
   vec3 hz=textureLod(uSky,skyUV(vec3(v.x,max(v.y*.6,.05),v.z)),4.).rgb, hf=textureLod(uSky,skyUV(vec3(v.x,max(v.y*.6,.12),v.z)),6.5).rgb; float mu=max(dot(v,uSunDir),0.); vec3 amb=skyAvg(); // 平均天空辐亮度
   vec3 fc=mix(hf,amb,.60)+uSunCol*(1.-uCloud.w*uCloud.z)*pow(mu,10.)*.030*smoothstep(-.05,.12,uSunDir.y);
-  return (col*Ta+hz*(1.-Ta))*Tf+fc*(1.-Tf);
+  vec3 is=1.-Ta; is=mix(vec3(dot(is,vec3(.35,.45,.20))),is,smoothstep(.06,.34,uSunDir.y)); // 太阳低时地平线已偏黄, 再乘蓝色散射系数会发绿
+  return (col*Ta+hz*is)*Tf+fc*(1.-Tf);
 }
 vec3 lampCol(vec2 rg){ return (vec3(.93,.97,1.)*rg.r+vec3(1.,.60,.27)*rg.g)*uLampK; }
 vec4 lampAt(vec3 wp){ vec2 t=wp.xz*(1./8192.)+.5; if(uLampK<=0.||t.x<0.||t.y<0.||t.x>1.||t.y>1.) return vec4(0.); return textureLod(uLamp,t,0.); }
@@ -137,7 +138,7 @@ export function makeNoise(S = 256) {
   const d = new Uint8Array(S * S * 4), per = (seed, base, oct) => { const o = new Float32Array(S * S); let a = .5, t = 0; for (let k = 0; k < oct; k++) { const n = base << k, g = new Float32Array(n * n); let s = seed * 7919 + k * 104729 + 1; for (let i = 0; i < n * n; i++) { s = (s * 48271) % 2147483647; g[i] = s / 2147483647; } for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const X = x / S * n, Y = y / S * n, i = X | 0, j = Y | 0, uu = X - i, v = Y - j, p = uu * uu * (3 - 2 * uu), q = v * v * (3 - 2 * v), i1 = (i + 1) % n, j1 = (j + 1) % n; o[y * S + x] += a * ((g[j * n + i] * (1 - p) + g[j * n + i1] * p) * (1 - q) + (g[j1 * n + i] * (1 - p) + g[j1 * n + i1] * p) * q); } t += a; a *= .5; } let lo = 9, hi = -9; for (const v of o) { lo = Math.min(lo, v); hi = Math.max(hi, v); } return o.map(v => (v - lo) / (hi - lo)); };
   const r = per(1, 4, 6), g = per(2, 5, 6), n = 16, pt = Array.from({ length: n * n }, () => [Math.random(), Math.random()]);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = y * S + x, X = x / S * n, Y = y / S * n, i = X | 0, j = Y | 0; let m = 9; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const p = pt[((j + b + n) % n) * n + (i + a + n) % n]; m = Math.min(m, Math.hypot(i + a + p[0] - X, j + b + p[1] - Y)); } d[k * 4] = r[k] * 255; d[k * 4 + 1] = g[k] * 255; d[k * 4 + 2] = Math.random() * 255; d[k * 4 + 3] = Math.min(1, m) * 255; }
-  const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
 export const mulberry = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
