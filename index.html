@@ -152,7 +152,7 @@ tc?'天气和时间在菜单里就能改。':'按 [1] 到 [7] 换天气，按 [T
 let n=0,ti=0,bi=0,cur='',L=[];try{n=+localStorage.getItem('hks_tip')||0}catch{}
 const tip=()=>{const e=$('tip');e.style.opacity=0;setTimeout(()=>{e.innerHTML='<b>小技巧</b>'+K(T[n%T.length]);e.style.opacity=1;n++;try{localStorage.setItem('hks_tip',n%T.length)}catch{}},e.firstChild?280:0)},arm=()=>{clearInterval(ti);ti=setInterval(tip,6500)};
 window.LOAD={show(k){if(!BG[k]||cur===k)return;this.stop();cur=k;L.forEach(e=>e.remove());let i=0;L=BG[k].map(([f])=>{const d=document.createElement('div');d.className='lb';d.style.backgroundImage='url(data:image/jpeg;base64,'+PH[f]+')';box.prepend(d);return d});
-const get=j=>new Promise(r=>{const m=new Image(),u='assets/bg-'+BG[k][j][0]+'.jpg';m.onload=()=>{L[j].style.backgroundImage='url('+u+')';r(1)};m.onerror=()=>r(0);m.src=u}),on=j=>{L.forEach((e,q)=>e.classList.toggle('on',q===j));$('lc').textContent=BG[k][j][1]};
+const get=(j,t=0)=>new Promise(r=>{const m=new Image(),u='assets/bg-'+BG[k][j][0]+'.jpg'+(t?'?'+t:'');m.onload=()=>{if(cur===k)L[j].style.backgroundImage='url('+u+')';r(1)};m.onerror=()=>t<12&&cur===k?setTimeout(()=>cur===k?get(j,t+1).then(r):r(0),2500):r(0);m.src=u}),on=j=>{L.forEach((e,q)=>e.classList.toggle('on',q===j));$('lc').textContent=BG[k][j][1]};
 on(0);get(0).then(()=>{if(cur!==k)return;let ok=0;setTimeout(()=>{if(cur===k)get(1).then(v=>{ok=v})},1500);bi=setInterval(()=>{if(ok)on(i^=1)},9000)});tip();arm()},stop(){clearInterval(ti);clearInterval(bi);cur=''}};
 box.addEventListener('click',e=>{if(cur&&e.target.id!=='retry'){tip();arm()}});
 let r=(location.hash.match(/r=(\w+)/)||[])[1];if(!BG[r])try{r=JSON.parse(localStorage.getItem('hks_resort'))}catch{}LOAD.show(BG[r]?r:'niseko')}
@@ -169,6 +169,6 @@ v.play().then(snd,()=>{v.muted=true;snd();v.play().catch(()=>end())});w.offsetWi
 {document.getElementById('bIntro').onclick=()=>INTRO.play();let seen=0;try{seen=sessionStorage.getItem('hks_intro')}catch{}if(!seen&&location.hash.length<2&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const t=setInterval(()=>{if(window.__g?.G.ready){clearInterval(t);INTRO.play()}},40)}}
 </script>
 </div>
-<script onerror="loadErr('找不到 game.js，请确认文件夹完整')" src="game.js?v=1e689cf8"></script>
+<script onerror="loadErr('找不到 game.js，请确认文件夹完整')" src="game.js?v=f3e8e48b"></script>
 </body>
 </html>
