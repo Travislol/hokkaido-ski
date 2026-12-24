@@ -39,7 +39,7 @@ button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .run{display:grid;grid-template-columns:34px 1fr auto;width:100%;align-items:center;padding:5px 10px 5px 4px;text-align:left;border-radius:4px}.run:hover{background:rgba(255,255,255,.09)}.run.on{background:var(--ink);color:#10161a}
 .run i{font-style:normal;text-align:center;font-size:13px;letter-spacing:-2px}.m1{color:#3ecb75}.m2{color:#ff6a5c}.m3,.m4{color:#fff}.run.on .m1{color:#1c8a48}.run.on .m2{color:#d42a1e}.run.on .m3,.run.on .m4{color:#10161a}
 .run .n{font-size:14.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.run .s{font-size:12px;opacity:.62;margin-left:8px}.run .d{font:13px var(--num);opacity:.85;white-space:nowrap}.run em{font:12px var(--txt);margin-left:8px;color:#ffc46b}.run.on em{color:#a05a00}
-.go{display:flex;gap:9px}.go button{padding:12px 24px;border-radius:4px;font-size:16px;font-weight:600;background:rgba(255,255,255,.13)}.go button:hover{background:rgba(255,255,255,.24)}#bFree,#bGo,#bAgain{background:var(--hot);color:#1c0d05}#bFree:hover,#bGo:hover,#bAgain:hover{background:#ff8a57}
+.go{display:flex;gap:9px}.go button{padding:12px 24px;border-radius:4px;font-size:16px;font-weight:600;background:rgba(255,255,255,.13)}.go button:hover{background:rgba(255,255,255,.24)}#bFree,#bGo,#bAgain,#bRace{background:var(--hot);color:#1c0d05}#panel .go button{padding-left:14px;padding-right:14px;white-space:nowrap}.sm #panel .go{gap:6px}.sm #panel .go button{padding-left:10px;padding-right:10px}#bEdge{margin-left:14px;white-space:nowrap}.sm #bEdge{margin-left:8px}.run .d b{font-weight:600;color:#ffc93c;margin-right:10px}.run.on .d b{color:#8a5a00}#bFree:hover,#bGo:hover,#bAgain:hover,#bRace:hover{background:#ff8a57}
 #card{position:absolute;right:max(calc(2*var(--vw)),var(--sr));bottom:calc(3*var(--vh) + var(--gy,0px));width:min(400px,calc(30*var(--vw)));background:var(--glass);border-radius:6px;overflow:hidden;pointer-events:auto}
 #cm{display:block;width:100%;aspect-ratio:4/3;cursor:pointer}#card .b{padding:12px 16px 14px}#cn{font-size:21px;font-weight:700;line-height:1.25}#ce{color:var(--dim);font-size:13px}
 #cf{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 10px;margin-top:9px}#cf span{display:block;font-size:12px;color:var(--dim)}#cf b{font:600 16px var(--num)}#cx{font-size:12px;color:var(--dim);margin-top:6px}
@@ -67,6 +67,7 @@ button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 #modes{position:fixed;inset:0;z-index:22;display:flex;align-items:center;justify-content:center;background:rgba(10,16,21,.55);padding:12px max(14px,var(--sr)) max(12px,var(--sb)) max(14px,var(--sl))}#modes .box{width:min(920px,100%);background:rgba(14,21,26,.93);border-radius:8px;padding:20px 22px 22px}.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.mh h2{font-size:24px;line-height:1.2}#mx{padding:8px 16px;border-radius:4px;background:rgba(255,255,255,.13);font-weight:600}
 #ml{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.mc{display:flex;flex-direction:column;background:rgba(255,255,255,.07);border-radius:6px;padding:15px 16px 16px}.mc h3{font-size:18.5px;line-height:1.3;display:flex;align-items:center;justify-content:space-between}.mc h3 .md{width:18px;height:18px;margin:0}.mc p{color:var(--dim);font-size:13.5px;margin:6px 0 12px;flex:1}.tg{display:grid;gap:2px;font:600 15.5px var(--num)}.bs{font-size:13px;color:var(--dim);margin:9px 0 12px}.mc button{padding:11px;border-radius:4px;font-weight:600;font-size:15.5px;background:var(--hot);color:#1c0d05}.mc button:hover{background:#ff8a57}.mc button:disabled{background:rgba(255,255,255,.1);color:var(--dim);cursor:default;font-size:13.5px}
 .sm #modes .box{padding:11px 14px 13px}.sm .mh{margin-bottom:8px}.sm .mh h2{font-size:18px}.sm #ml{gap:9px}.sm .mc{padding:9px 11px 10px}.sm .mc h3{font-size:16px}.sm .mc p{font-size:12px;line-height:1.45;margin:3px 0 7px}.sm .tg{font-size:14px;gap:0}.sm .bs{margin:5px 0 7px;font-size:12px}.sm .mc button{padding:8px;font-size:14.5px}
+@media (max-height:680px){#stage:not(.sm):not(.rot) #panel{gap:8px}#stage:not(.sm):not(.rot) #runs{min-height:76px}}
 @media (max-width:620px){#stage:not(.rot) #ml{grid-template-columns:1fr;gap:8px}}
 #ward{position:fixed;right:max(calc(4*var(--vw)),calc(var(--sr) + 10px));top:50%;transform:translateY(-50%);z-index:20;width:min(330px,42%);background:var(--glass);border-radius:8px;padding:20px 22px}#ward h2{font-size:23px;line-height:1.2;margin-bottom:12px}#ward>b{display:block;font-weight:500;font-size:13px;color:var(--dim);margin:0 0 7px}#ward .sw{margin-bottom:16px;gap:0;flex-wrap:nowrap;justify-content:space-between}#ward .sw button{width:29px;height:29px;flex:none}#wG{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}#wG button{height:32px;padding:0;border-radius:15px 15px 12px 12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}#wG button.on{outline:2px solid var(--ink);outline-offset:2px}#wG button.lk{opacity:.32;filter:saturate(.35)}#wl{font-size:13px;color:var(--dim);margin:12px 0 14px;min-height:20px}#bWd{width:100%;padding:11px;border-radius:4px;background:var(--hot);color:#1c0d05;font-weight:600;font-size:15.5px}.sm #ward{padding:12px 16px}.sm #ward h2{font-size:18px;margin-bottom:7px}.sm #ward .sw{margin-bottom:11px}.sm #wG button{height:28px}.sm #wl{margin:8px 0 9px;font-size:12.5px}.sm #bWd{padding:9px}
 #cd{position:absolute;left:0;right:0;top:24%;text-align:center;font:700 clamp(80px,calc(13*var(--vw)),170px)/1 var(--num);opacity:0}#cd.up{animation:cd .95s ease-out forwards}@keyframes cd{0%{opacity:0;transform:scale(1.5)}18%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(.92)}}
@@ -113,9 +114,9 @@ VIEW.fit();
   <div class="f q"><b></b><div class="opts" id="oV"></div></div>
   <div class="f q"><b>服装</b><div class="opts sw" id="oC"></div></div>
   <div class="f"><b>画质</b><div class="opts" id="oQ"></div></div>
-  <div class="go"><button id="bFree">开始滑行</button><button id="bComp">比赛</button><button id="bMap">雪道图</button><button id="bView">观景点</button></div>
+  <div class="go"><button id="bFree">开始滑行</button><button id="bRace">竞速</button><button id="bComp">更多比赛</button><button id="bMap">雪道图</button><button id="bView">观景点</button></div>
 </div>
-<details id="more"><summary>操作与数据来源</summary><div><kbd>A</kbd><kbd>D</kbd>转弯　<kbd>W</kbd>团身加速或撑杖　<kbd>S</kbd>刹停<br><kbd>空格</kbd>按住蓄力，松开起跳　空中 <kbd>A</kbd><kbd>D</kbd>转体　离地后再按 <kbd>W</kbd><kbd>S</kbd>空翻　<kbd>Shift</kbd>抓板<br><kbd>E</kbd>坐缆车　<kbd>C</kbd>视角　<kbd>R</kbd>回到雪道　<kbd>Tab</kbd>雪道图　<kbd>L</kbd>头灯　<kbd>V</kbd>景点名称　<kbd>B</kbd>雪道边线<br><kbd>1</kbd>到<kbd>7</kbd>天气　<kbd>8</kbd>自动天气　<kbd>T</kbd>快进一小时　<kbd>M</kbd>静音　<kbd>H</kbd>隐藏界面　<kbd>F</kbd>帧率　<kbd>Esc</kbd>菜单<br>比赛：蓝线是赛道边界，橙色箭头是推荐路线。拿奖牌可以解锁雪镜
+<details id="more"><summary>操作与数据来源</summary><div><kbd>A</kbd><kbd>D</kbd>转弯　<kbd>W</kbd>团身加速或撑杖　<kbd>S</kbd>刹停<br><kbd>空格</kbd>按住蓄力，松开起跳　空中 <kbd>A</kbd><kbd>D</kbd>转体　离地后再按 <kbd>W</kbd><kbd>S</kbd>空翻　<kbd>Shift</kbd>抓板<br><kbd>E</kbd>坐缆车　<kbd>C</kbd>视角　<kbd>R</kbd>回到雪道　<kbd>Tab</kbd>雪道图　<kbd>L</kbd>头灯　<kbd>V</kbd>景点名称　<kbd>B</kbd>雪道边线<br><kbd>1</kbd>到<kbd>7</kbd>天气　<kbd>8</kbd>自动天气　<kbd>T</kbd>快进一小时　<kbd>M</kbd>静音　<kbd>H</kbd>隐藏界面　<kbd>F</kbd>帧率　<kbd>Esc</kbd>菜单<br>雪面上的蓝线是雪道边界，比赛时橙色箭头是推荐路线。拿奖牌可以解锁雪镜
 <p>地形：国土地理院「基盤地図情報数値標高モデル」1 m / 5 m / 10 m 标高瓦片与全国最新写真（加工使用）。雪道、缆车、建筑、道路：© OpenStreetMap 贡献者（ODbL）。远景影像：国土地理院「全国ランドサットモザイク画像」，数据源 Landsat8（GSI, TSIC, GEO Grid/AIST；courtesy of the U.S. Geological Survey）、GEBCO。土地覆盖：ESA WorldCover 2021，含经修改的 Copernicus Sentinel 数据（CC BY 4.0）。雪道难度、长度、坡度：各雪场官方雪道资料。贴图：Poly Haven、ambientCG（CC0）。本作与各雪场及酒店无隶属或合作关系。</p></div></details>
 <div id="tr"><button id="bWard">换装</button><button id="bIntro">重看片头</button></div>
 <div id="card"><canvas id="cm" width="800" height="600"></canvas><div class="b"><div id="cn"></div><div id="ce"></div><div id="cf"></div><div id="cx"></div></div></div>
@@ -132,11 +133,12 @@ BG={niseko:[['n1','清晨的羊蹄山，海拔 1898 米，也叫虾夷富士'],[
 K=s=>s.replace(/\[(.+?)\]/g,'<kbd>$1</kbd>'),
 T=[tc?'左手按 ◀ ▶ 转弯。右手按住「加速」会团身往下冲，按「刹停」横过板来停下。':'按 [A] [D] 转弯，按住 [W] 团身加速，按 [S] 刹停。',
 tc?'按住「跳跃」蓄力，松开就起跳。上跳台时到了台沿再松手。':'按住 [空格] 蓄力，松开就起跳。上跳台时到了台沿再松手。',
-'选好雪道后点「比赛」，有旗门计时、对手竞速和花式跳台三种玩法。',
+'选好雪道后点「竞速」，和 5 名电脑对手比谁先到终点。每条雪道的最好用时都会存下来。',
+'「更多比赛」里还有旗门计时和花式跳台。',
 tc?'腾空后按 ◀ ▶ 转体，再按住「跳跃」抓板，重新按「加速」或「刹停」是空翻。':'腾空后按 [A] [D] 转体，重新按 [W] 或 [S] 空翻，按住 [Shift] 抓板。',
 '落地时让板头对着滑行方向，板横过来落地会摔。',
 tc?'滑到缆车下站附近会出现「缆车」按钮。上车后点「到山顶」可以跳过这段路。':'滑到缆车下站附近按 [E] 坐缆车，车上再按一次直接到山顶。',
-'比赛时雪面上的蓝线是赛道边界，橙色箭头指着推荐路线。',
+'雪面上的蓝线是雪道边界，比赛时橙色箭头指着推荐路线。',
 tc?'卡在树林里或者滑丢了，点「回道」回到雪道上。':'卡在树林里或者滑丢了，按 [R] 回到雪道上。',
 '漏一道旗门只加罚 1 秒，接着往下滑就好。',
 '单板弯转得更小，双板直冲更快。',
@@ -171,6 +173,6 @@ v.play().then(snd,()=>{v.muted=true;snd();v.play().catch(()=>end())});w.offsetWi
 {document.getElementById('bIntro').onclick=()=>INTRO.play();let seen=0;try{seen=sessionStorage.getItem('hks_intro')}catch{}if(!seen&&location.hash.length<2&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const t=setInterval(()=>{if(window.__g?.G.ready){clearInterval(t);INTRO.play()}},40)}}
 </script>
 </div>
-<script onerror="loadErr('找不到 game.js，请确认文件夹完整')" src="game.js?v=1eed72e3"></script>
+<script onerror="loadErr('找不到 game.js，请确认文件夹完整')" src="game.js?v=26e34b83"></script>
 </body>
 </html>

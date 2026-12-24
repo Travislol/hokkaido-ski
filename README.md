@@ -23,6 +23,8 @@ npm run build
 
 改了旗门间距或滑行手感后，运行 `node tools/bake-par.mjs` 重新计算奖牌目标时间。
 
+竞速的出发区由 `runs.js` 的 `grid()` 挑选，改了起点、障碍或对手后，运行 `node tools/test-rivals.mjs`，它会在每条雪道上比一场，检查 5 名对手都能到终点。最好成绩存在浏览器的 localStorage（`hks_best_<雪场>`：`<雪道>_race` 名次、`_raceT` 用时、`_raceS` 分段）。
+
 改了缆车、站房、灯杆或路牌后，运行 `node tools/test-lifts.mjs`，它会让吊椅沿全程扫一遍，检查有没有穿过建筑、支柱或雪面。加载画面的风景图由 `node tools/make-bg.mjs` 从游戏里渲染，小技巧的文字在 `index.html` 里。
 
 `assets-src/`（标高瓦片等原始数据，约 274 MB）没有放进仓库。只改 `src/` 不需要它；重新生成地形时，先用 `tools/fetch-*.mjs` 下载。
