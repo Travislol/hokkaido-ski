@@ -17,15 +17,6 @@ const E = {
   'terrain.js': s => {
     s = all(s, 'F = 3.3, ROOT = 163840, LEAF = 5', 'F = 6.5, ROOT = 163840, LEAF = 2.5'); s = all(s, 'this.max = 900', 'this.max = 7000'); s = all(s, 'dd<26.', 'dd<70.'); s = all(s, 'smoothstep(12.,24.,dd)', 'smoothstep(40.,66.,dd)'); s = all(s, 'e=1./2048.', 'e=1./4096.');
     s = all(s, 'smoothstep(20.,60.,cd)*.5', 'smoothstep(60.,120.,cd)*.5');
-    s = all(s, '// 随距离换档的树冠颗粒', '/* 随距离换档的树冠颗粒 */'); // 原注释把同一行后面的林线代码一起注释掉了
-    // 树冠噪声按 61 m / 190 m 平铺, 远看会显出格子: 用低频噪声扭曲取样坐标打散
-    s = all(s, 'vec4 c0=textureGrad(uNoise,xz*(1./190.),gx/190.,gy/190.), c1=textureGrad(uNoise,xz*(1./61.),gx/61.,gy/61.);', 'vec2 wq=xz+(texture2D(uNoise,xz*(1./1170.)).rg-.5)*420.+(texture2D(uNoise,xz.yx*(1./271.)).gr-.5)*110.; vec4 c0=textureGrad(uNoise,wq*(1./190.),gx/190.,gy/190.), c1=textureGrad(uNoise,mat2(.86,.5,-.5,.86)*wq*(1./61.),gx/61.,gy/61.);');
-    s = all(s, 'z2=texture2D(uNoise,xz*(1./47.))', 'z2=mix(texture2D(uNoise,xz*(1./47.)),texture2D(uNoise,mat2(.8,.6,-.6,.8)*(xz+(texture2D(uNoise,xz*(1./907.)).gr-.5)*260.+(texture2D(uNoise,xz.yx*(1./233.)).rg-.5)*70.)*(1./47.)),smoothstep(500.,900.,cd))');
-    // 冬季高山: 林线更低, 雪覆盖更厚, 只有很陡处露岩
-    s = all(s, 'if(nk<1.) tree*=mix(1.-smoothstep(820.,1180.,alt+(z1.r-.5)*260.),1.,nk)', 'float gA=0.; if(nk<1.){ vec2 g0=textureLod(sA,vec3(((xz+21504.)/28.+.5)/1537.,0.),2.5).rg; gA=atan(g0.y,g0.x)*.1591549; } vec4 gu=textureLod(uNoise,vec2(gA*7.,alt/2900.),0.), gv=textureLod(uNoise,vec2(gA*19.,alt/2100.+.3),0.); float gul=gu.r*.6+gv.g*.4, shrub=(1.-nk)*(1.-fk)*smoothstep(.50,.80,gul+(c1.g-.5)*.35)*smoothstep(uFilm.x-100.,uFilm.x+200.,alt)*smoothstep(uFilm.x+1150.,uFilm.x+500.,alt); if(nk<1.) tree*=mix(1.-smoothstep(uFilm.x-120.,uFilm.x+560.,alt+(z1.r-.5)*320.+(gul-.5)*760.),1.,nk)*uFilm.y');
-    s = all(s, 'float cl=smoothstep(.95,1.35,', 'float cl=uFilm.z*smoothstep(1.05,1.75,'); s = all(s, 'vec3 birch=vec3(.215,.200,.200), fir=vec3(.040,.052,.050);', 'vec3 birch=mix(vec3(.215,.200,.200),vec3(.27,.275,.30),1.-nk), fir=mix(vec3(.040,.052,.050),vec3(.050,.066,.078),1.-nk);');
-    s = all(s, 'float k=cv*mix(.60,.93,', 'alb*=1.-.42*shrub; dn.xy+=(vec2(gv.r,gu.g)-.5)*.34*(1.-nk)*(1.-fk)*smoothstep(uFilm.x,uFilm.x+400.,alt); float k=cv*mix(.60,.93,');
-    s = all(s, "'uniform highp sampler2DArray mA;' + SNOW_FN", "'uniform highp sampler2DArray mA; uniform vec4 uFilm;' + SNOW_FN"); s = all(s, 'uDraw: { value: 800 } }', 'uDraw: { value: 800 }, uFilm: { value: new THREE.Vector4(620, .85, 1, 0) } }');
     return s;
   },
   // 中远景高程: 先做一次平滑, 远景改用三次样条重采样, 消除网格纹
