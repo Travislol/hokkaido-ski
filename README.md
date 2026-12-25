@@ -48,6 +48,10 @@ node tools/film/music.mjs <目录>/music.wav .66
 node tools/film/mux.mjs <目录>/music.wav <成片.mp4> assets/intro.mp4 assets/intro-m.mp4 <目录>
 ```
 
+换了片头后要再运行 `node tools/build.mjs`，它会把新片头的大小和指纹写进 `index.html`，否则手机会继续播本机存的旧片头。
+
+片头在雪场数据下完后开始下载，存进浏览器缓存，下次打开不用再下。`node tools/test-intro.mjs <截图目录>` 检查播放和跳过，`node tools/test-intro-net.mjs <截图目录>` 模拟片头下载慢、断线、禁止自动播放等情况。
+
 ## 数据来源
 
 - 地形：国土地理院「基盤地図情報数値標高モデル」标高瓦片与全国最新写真，加工使用
